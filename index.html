@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00463c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="条码标签">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>条形码标签生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1613);--ink:light-dark(#10201c,#e6eee9);--mute:light-dark(#5b6b66,#9fb1aa);--line:light-dark(#dfe6e2,#24342f);--card:light-dark(#f5f8f6,#13211d);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--field:light-dark(#ffffff,#0f1c18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,"PingFang SC","Microsoft YaHei",sans-serif;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--field);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--field);width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--green);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 24px}
+header .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:clamp(30px,4vw,44px);line-height:1.05}
+header p{margin:8px 0 0;color:var(--lime);max-width:70ch}
+.langs{display:flex;gap:6px}
+.langs button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);min-height:40px;padding:0 12px}
+.langs button.on{background:var(--lime);color:var(--green);border-color:var(--lime);font-weight:600}
+</style>
+<header><div class="wrap">
+  <div class="top">
+    <h1 data-t="title">条形码标签生成器</h1>
+    <div class="langs" id="langs" role="group" aria-label="Language">
+      <button data-lang="zh">中文</button><button data-lang="en">English</button><button data-lang="id">Bahasa Indonesia</button>
+    </div>
+  </div>
+  <p data-t="sub">输入品名和编码，选好标签纸尺寸，下载按标签尺寸排好的 PDF，或导出 Excel 给标签机软件批量打印。</p>
+</div></header>
+
+<style>
+main{padding:24px 0 48px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+section.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:20px}
+section.box h2{font-size:20px;margin-bottom:12px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.checks{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}
+.checks label{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:16px;margin:0}
+.checks input{width:22px;min-height:22px;height:22px;flex:none}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.presets button{min-height:40px;padding:0 12px}
+.presets button.on{background:var(--green);color:#fff;border-color:var(--green)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:4px 6px}
+td{padding:4px 6px;vertical-align:top}
+td.qty{width:84px}td.del{width:52px}
+td.del button{padding:0;width:44px;color:var(--coral)}
+tr.bad input.code{border-color:var(--coral)}
+.err{color:var(--coral);font-size:13px;margin-top:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.primary{background:var(--green);color:#fff;border-color:var(--green);font-weight:600}
+.sample{font-size:13px;color:var(--mute);margin:0 0 8px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+textarea{min-height:110px;resize:vertical}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) 76px 44px;gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}.stack td{padding:0;width:auto!important}.stack td.name{grid-column:1/-1}.stack td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);margin-bottom:2px}}
+</style>
+<main><div class="wrap grid">
+<div>
+  <section class="box">
+    <h2 data-t="size">标签纸尺寸</h2>
+    <div class="presets" id="presets"></div>
+    <div class="row2">
+      <div><label for="w" data-t="w">宽度（毫米）</label><input id="w" type="number" min="15" max="150" step="1"></div>
+      <div><label for="h" data-t="h">高度（毫米）</label><input id="h" type="number" min="10" max="150" step="1"></div>
+      <div style="grid-column:1/-1"><label for="fmt" data-t="fmt">条码类型</label>
+        <select id="fmt">
+          <option value="CODE128" data-t="f128">Code 128（推荐，字母+数字）</option>
+          <option value="EAN13" data-t="fean">EAN-13（13 位纯数字）</option>
+          <option value="CODE39" data-t="f39">Code 39（大写字母+数字）</option>
+        </select></div>
+    </div>
+    <div class="row2" style="margin-top:12px">
+      <div><label for="ns" data-t="ns">品名字号（毫米）</label><input id="ns" type="number" min="1.5" max="10" step="0.1"></div>
+      <div><label for="cs" data-t="cs">编码字号（毫米）</label><input id="cs" type="number" min="1.5" max="8" step="0.1"></div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="showName"><span data-t="showName">打印品名</span></label>
+      <label><input type="checkbox" id="showCode"><span data-t="showCode">条码下方显示编码</span></label>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2 data-t="list">商品清单</h2>
+    <p class="sample" id="sampleNote" data-t="sample">下面是示例数据，可直接修改或删除。</p>
+    <table class="stack"><thead><tr><th data-t="colName">品名 / 规格</th><th data-t="colCode">编码</th><th data-t="colQty">张数</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <div class="bar">
+      <button id="add" data-t="add">添加一行</button>
+      <button id="clear" data-t="clear">清空列表</button>
+    </div>
+    <div class="row2" style="margin-top:14px">
+      <div><label for="prefix" data-t="prefix">自动编码前缀</label><input id="prefix" maxlength="8"></div>
+      <div><label for="start" data-t="start">起始序号</label><input id="start" type="number" min="1" step="1"></div>
+    </div>
+    <div class="bar"><button id="auto" data-t="auto">给空编码自动编号</button></div>
+    <details style="margin-top:10px">
+      <summary data-t="pasteSum">从 Excel 批量粘贴</summary>
+      <label for="paste" data-t="pasteLab">每行一个商品：品名、编码、张数</label>
+      <textarea id="paste" placeholder="225/60R17 ATREZZO 4SEASONS	SL2256017A4S	20"></textarea>
+      <div class="bar"><button id="import" data-t="import">导入到清单</button></div>
+    </details>
+  </section>
+</div>
+
+<style>
+.pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+@media(max-width:600px){.pv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lab{padding:5px}.lab .n{font-size:12px;margin-top:4px}}
+.dock{display:none}
+@media(max-width:900px){.dock{display:flex;gap:8px;align-items:center;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.dock b{font-family:'Inter Tight',sans-serif;font-size:22px;margin-right:auto;white-space:nowrap}.dock b span{font:14px Inter,sans-serif;color:var(--mute);margin-left:4px}.dock button{padding:0 14px}main{padding-bottom:90px}}
+.lab{background:#fff;border-radius:6px;box-shadow:0 0 0 1px var(--line);padding:8px;position:relative}
+.lab canvas{width:100%;height:auto;display:block}
+.lab .n{display:inline-block;margin-top:6px;background:var(--green);color:#fff;font-size:13px;border-radius:999px;padding:0 8px}
+.lab .e{color:#b3261e;font-size:13px;padding:12px 4px}
+.sum{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:12px}
+.sum b{font-family:"Inter Tight",sans-serif;font-size:30px}
+#msg{min-height:24px;font-size:14px;margin-top:10px}
+#msg.bad{color:var(--coral)}
+ol{padding-left:22px;margin:0}ol li{margin:4px 0}
+.note{font-size:14px;color:var(--mute)}
+</style>
+<div>
+  <section class="box">
+    <div class="sum"><h2 data-t="preview">预览</h2><span><b id="total">0</b> <span data-t="labels">张标签</span></span><span class="note" id="sizeTxt"></span></div>
+    <div class="pv" id="preview"></div>
+  </section>
+
+  <section class="box">
+    <h2 data-t="export">导出打印文件</h2>
+    <div class="bar">
+      <button class="primary" id="pdf" data-t="pdf">下载 PDF（一张标签一页）</button>
+      <button class="primary" id="xlsx" data-t="xlsx">下载 Excel（导入标签软件）</button>
+      <button id="tspl" data-t="tspl">TSPL 指令</button>
+      <button id="zpl" data-t="zpl">ZPL 指令</button>
+    </div>
+    <div class="checks"><label><input type="checkbox" id="expand"><span data-t="expand">Excel 每张标签一行（标签软件不认「数量」列时勾选）</span></label></div>
+    <div id="msg" role="status"></div>
+    <h2 style="font-size:17px;margin:16px 0 6px" data-t="howTitle">用标签机打印 PDF</h2>
+    <ol>
+      <li data-t="how1">电脑装好标签机驱动，在打印机设置里把纸张设成和上面一样的尺寸。</li>
+      <li data-t="how2">打开下载的 PDF，打印时缩放选「实际大小 / 100%」，不要选「适合页面」。</li>
+      <li data-t="how3">先打 1 张，用扫码枪扫一下，能读出编码再批量打。</li>
+    </ol>
+    <h2 style="font-size:17px;margin:16px 0 6px" data-t="xTitle">用 Excel 导入标签软件</h2>
+    <ol>
+      <li data-t="x1">在标签机软件（如 BarTender、NiceLabel 或机器自带软件）里设计好标签：放一个文本框和一个条码。</li>
+      <li data-t="x2">选择数据源 / 导入 Excel，选下载的文件。</li>
+      <li data-t="x3">把文本框绑定到 Name 列，条码绑定到 Code 列，打印份数绑定到 Qty 列，然后批量打印。</li>
+    </ol>
+    <p class="note" style="margin-top:10px" data-t="cmdNote">TSPL 适用于 Xprinter、TSC 等常见热敏标签机，ZPL 适用于 Zebra。</p>
+  </section>
+</div>
+</div></main>
+
+<div class="dock" id="dock"><b><i id="dockN" style="font-style:normal">0</i><span data-t="labels">张标签</span></b><button class="primary" id="dPdf">PDF</button><button class="primary" id="dXlsx">Excel</button></div>
+
+<script src="lib/JsBarcode.all.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'barcode-label-tool-v1', LKEY = 'barcode-label-tool-lang';
+
+const T = {
+zh:{title:'条形码标签生成器',sub:'输入品名和编码，选好标签纸尺寸，下载按标签尺寸排好的 PDF，或导出 Excel 给标签机软件批量打印。',size:'标签纸尺寸',w:'宽度（毫米）',h:'高度（毫米）',fmt:'条码类型',f128:'Code 128（推荐，字母+数字）',fean:'EAN-13（13 位纯数字）',f39:'Code 39（大写字母+数字）',ns:'品名字号（毫米）',cs:'编码字号（毫米）',showName:'打印品名',showCode:'条码下方显示编码',list:'商品清单',sample:'下面是示例数据，可直接修改或删除。',colName:'品名 / 规格',colCode:'编码',colQty:'张数',add:'添加一行',clear:'清空列表',prefix:'自动编码前缀',start:'起始序号',auto:'给空编码自动编号',pasteSum:'从 Excel 批量粘贴',pasteLab:'每行一个商品：品名、编码、张数（直接从 Excel 复制三列粘贴；编码和张数可留空）',import:'导入到清单',preview:'预览',labels:'张标签',mm:'毫米',export:'导出打印文件',pdf:'下载 PDF（一张标签一页）',tspl:'TSPL 指令',zpl:'ZPL 指令',xlsx:'下载 Excel（导入标签软件）',expand:'Excel 每张标签一行（标签软件不认「数量」列时勾选）',xTitle:'用 Excel 导入标签软件',x1:'在标签机软件（如 BarTender、NiceLabel 或机器自带软件）里设计好标签：放一个文本框和一个条码。',x2:'选择数据源 / 导入 Excel，选下载的文件。',x3:'把文本框绑定到 Name 列，条码绑定到 Code 列，打印份数绑定到 Qty 列，然后批量打印。勾选「每张标签一行」时没有 Qty 列，每行打一张。',howTitle:'用标签机打印 PDF',how1:'电脑装好标签机驱动，在打印机设置里把纸张设成和上面一样的尺寸。',how2:'打开下载的 PDF，打印时缩放选「实际大小 / 100%」，不要选「适合页面」。',how3:'先打 1 张，用扫码枪扫一下，能读出编码再批量打。',cmdNote:'TSPL 适用于 Xprinter、TSC 等常见热敏标签机，ZPL 适用于 Zebra。指令里的品名只支持英文和数字，中文品名请用 PDF。',phName:'品名 / 规格',phCode:'编码',del:'删除这一行',e_nocode:'缺少编码',e_short:'标签太矮，放不下条码',e_ean:'EAN-13 需要 12 或 13 位数字',e_39:'Code 39 只能用大写字母、数字和 - . $ / + %',e_char:'编码含有无法编码的字符',e_long:'编码太长，标签宽度不够',unnamed:'未命名',m_noDl:'当前打开方式不支持下载文件，请在 claude.ai 中打开本页面。',m_saved:'已生成：{f}',m_declined:'已取消下载。',m_fail:'下载没有成功，请重试。',m_zero:'没有需要打印的标签（张数都是 0）。',m_lib:'PDF 组件还没加载完，请稍后再试。',m_making:'正在生成 PDF…',m_copied:'{k} 指令已复制到剪贴板。',m_cleared:'清单已清空。',m_auto:'已生成 {n} 个编码，下次从 {s} 开始。同一种商品请一直用同一个编码。',m_noauto:'没有空编码需要生成。',m_noimp:'没有可导入的内容。',m_imp:'已导入 {n} 行。'},
+en:{title:'Barcode Label Maker',sub:'Enter product names and codes, choose your label size, then download a PDF laid out one label per page, or an Excel file for your label printer software.',size:'Label size',w:'Width (mm)',h:'Height (mm)',fmt:'Barcode type',f128:'Code 128 (recommended, letters + digits)',fean:'EAN-13 (13 digits only)',f39:'Code 39 (capital letters + digits)',ns:'Name text size (mm)',cs:'Code text size (mm)',showName:'Print product name',showCode:'Show code under barcode',list:'Product list',sample:'The rows below are sample data — edit or delete them.',colName:'Product / size',colCode:'Code',colQty:'Copies',add:'Add row',clear:'Clear list',prefix:'Auto-code prefix',start:'Start number',auto:'Fill empty codes automatically',pasteSum:'Paste from Excel',pasteLab:'One product per line: name, code, copies (copy three columns from Excel; code and copies may be blank)',import:'Add to list',preview:'Preview',labels:'labels',mm:'mm',export:'Export print files',pdf:'Download PDF (one label per page)',tspl:'TSPL commands',zpl:'ZPL commands',xlsx:'Download Excel (for label software)',expand:'Excel: one row per label (tick if your label software cannot use a quantity column)',xTitle:'Importing the Excel file into label software',x1:'In your label printer software (e.g. BarTender, NiceLabel or the printer’s own software), design the label with one text box and one barcode.',x2:'Choose data source / import Excel and pick the downloaded file.',x3:'Link the text box to the Name column, the barcode to the Code column and the print quantity to the Qty column, then print. With “one row per label” there is no Qty column; each row prints one label.',howTitle:'Printing the PDF on a label printer',how1:'Install the label printer driver and set the paper size in the printer settings to the size above.',how2:'Open the PDF and print at “Actual size / 100%”, not “Fit to page”.',how3:'Print one label first and scan it; once the code reads correctly, print the rest.',cmdNote:'TSPL works with common thermal printers such as Xprinter and TSC; ZPL is for Zebra. Product names in commands support only Latin letters and digits — use the PDF for Chinese names.',phName:'Product / size',phCode:'Code',del:'Delete this row',e_nocode:'Code missing',e_short:'Label too short for the barcode',e_ean:'EAN-13 needs 12 or 13 digits',e_39:'Code 39 allows only capital letters, digits and - . $ / + %',e_char:'Code contains characters that cannot be encoded',e_long:'Code too long for this label width',unnamed:'Unnamed',m_noDl:'Downloads are not available here — open this page in claude.ai.',m_saved:'Created: {f}',m_declined:'Download cancelled.',m_fail:'Download failed, please try again.',m_zero:'Nothing to print (all copies are 0).',m_lib:'The PDF tool is still loading — try again in a moment.',m_making:'Creating PDF…',m_copied:'{k} commands copied to the clipboard.',m_cleared:'List cleared.',m_auto:'Created {n} codes; next number is {s}. Always use the same code for the same product.',m_noauto:'No empty codes to fill.',m_noimp:'Nothing to import.',m_imp:'Added {n} rows.'},
+id:{title:'Pembuat Label Barcode',sub:'Masukkan nama produk dan kode, pilih ukuran label, lalu unduh PDF satu label per halaman, atau file Excel untuk software printer label.',size:'Ukuran label',w:'Lebar (mm)',h:'Tinggi (mm)',fmt:'Jenis barcode',f128:'Code 128 (disarankan, huruf + angka)',fean:'EAN-13 (13 digit angka)',f39:'Code 39 (huruf kapital + angka)',ns:'Ukuran teks nama (mm)',cs:'Ukuran teks kode (mm)',showName:'Cetak nama produk',showCode:'Tampilkan kode di bawah barcode',list:'Daftar produk',sample:'Baris di bawah adalah contoh — silakan ubah atau hapus.',colName:'Nama produk / ukuran',colCode:'Kode',colQty:'Jumlah',add:'Tambah baris',clear:'Kosongkan daftar',prefix:'Awalan kode otomatis',start:'Nomor awal',auto:'Isi kode kosong otomatis',pasteSum:'Tempel dari Excel',pasteLab:'Satu produk per baris: nama, kode, jumlah (salin tiga kolom dari Excel; kode dan jumlah boleh kosong)',import:'Tambahkan ke daftar',preview:'Pratinjau',labels:'label',mm:'mm',export:'Ekspor file cetak',pdf:'Unduh PDF (satu label per halaman)',tspl:'Perintah TSPL',zpl:'Perintah ZPL',xlsx:'Unduh Excel (untuk software label)',expand:'Excel: satu baris per label (centang jika software label tidak bisa memakai kolom jumlah)',xTitle:'Impor file Excel ke software label',x1:'Di software printer label (misalnya BarTender, NiceLabel, atau software bawaan printer), desain label dengan satu kotak teks dan satu barcode.',x2:'Pilih sumber data / impor Excel, lalu pilih file yang diunduh.',x3:'Hubungkan kotak teks ke kolom Name, barcode ke kolom Code, dan jumlah cetak ke kolom Qty, lalu cetak. Jika memilih “satu baris per label”, tidak ada kolom Qty; setiap baris mencetak satu label.',howTitle:'Cara mencetak PDF di printer label',how1:'Pasang driver printer label, lalu atur ukuran kertas di pengaturan printer sama dengan ukuran di atas.',how2:'Buka PDF dan cetak dengan skala “Ukuran sebenarnya / 100%”, jangan “Sesuaikan dengan halaman”.',how3:'Cetak 1 label dulu dan pindai dengan scanner; jika kode terbaca, baru cetak semuanya.',cmdNote:'TSPL untuk printer thermal umum seperti Xprinter dan TSC; ZPL untuk Zebra. Nama produk dalam perintah hanya mendukung huruf Latin dan angka — gunakan PDF untuk nama berhuruf Mandarin.',phName:'Nama produk / ukuran',phCode:'Kode',del:'Hapus baris ini',e_nocode:'Kode belum diisi',e_short:'Label terlalu pendek untuk barcode',e_ean:'EAN-13 harus 12 atau 13 digit angka',e_39:'Code 39 hanya boleh huruf kapital, angka, dan - . $ / + %',e_char:'Kode berisi karakter yang tidak bisa dijadikan barcode',e_long:'Kode terlalu panjang untuk lebar label ini',unnamed:'Tanpa nama',m_noDl:'Unduhan tidak tersedia di sini — buka halaman ini di claude.ai.',m_saved:'Berhasil dibuat: {f}',m_declined:'Unduhan dibatalkan.',m_fail:'Unduhan gagal, silakan coba lagi.',m_zero:'Tidak ada label untuk dicetak (semua jumlah 0).',m_lib:'Komponen PDF masih dimuat — coba lagi sebentar.',m_making:'Membuat PDF…',m_copied:'Perintah {k} disalin ke clipboard.',m_cleared:'Daftar dikosongkan.',m_auto:'{n} kode dibuat; nomor berikutnya {s}. Selalu gunakan kode yang sama untuk produk yang sama.',m_noauto:'Tidak ada kode kosong.',m_noimp:'Tidak ada yang bisa diimpor.',m_imp:'{n} baris ditambahkan.'}
+};
+const HTML_LANG = {zh:'zh-CN', en:'en', id:'id'};
+let lang = 'zh';
+try { const l = localStorage.getItem(LKEY); if (T[l]) lang = l; else { const n = (navigator.language||'').toLowerCase(); lang = n.startsWith('id') ? 'id' : n.startsWith('zh') ? 'zh' : 'en'; } } catch(e) {}
+const t = (k, p) => { let s = (T[lang] && T[lang][k]) || T.zh[k] || k; if (p) for (const x in p) s = s.split('{'+x+'}').join(p[x]); return s; };
+
+const PRESETS = [[40,30],[50,30],[60,40],[70,50],[100,50],[100,100]];
+const SAMPLE = [
+  {name:'225/60R17 ATREZZO 4SEASONS', code:'SL2256017A4S', qty:20},
+  {name:'195/65R15 ENDURO', code:'SL1956515END', qty:12},
+  {name:'185/70R14 ECOPOINT', code:'SL1857014ECO', qty:8}
+];
+let st = {cfg:{w:50,h:30,fmt:'CODE128',showName:true,showCode:true,ns:3.2,cs:2.6,prefix:'XM',start:1}, rows:SAMPLE.map(r=>({...r})), sample:true};
+try { const s = JSON.parse(localStorage.getItem(KEY)||'null'); if (s && s.cfg && Array.isArray(s.rows)) st = s; } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FONT = '"Inter","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+class LabelErr extends Error { constructor(k){ super(k); this.k = k; } }
+
+function langUI(){
+  document.documentElement.lang = HTML_LANG[lang];
+  document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  $('sampleNote').hidden = !st.sample;
+}
+
+function cfgUI(){
+  const c = st.cfg;
+  $('w').value=c.w; $('h').value=c.h; $('fmt').value=c.fmt; $('ns').value=c.ns; $('cs').value=c.cs;
+  $('showName').checked=c.showName; $('showCode').checked=c.showCode; $('prefix').value=c.prefix; $('start').value=c.start;
+  $('presets').innerHTML = PRESETS.map(([w,h]) => `<button data-w="${w}" data-h="${h}" class="${w==c.w&&h==c.h?'on':''}">${w}×${h}</button>`).join('');
+  $('sizeTxt').textContent = `${c.w} × ${c.h} ${t('mm')}`;
+}
+
+function rowsUI(){
+  $('rows').innerHTML = st.rows.map((r,i) => `<tr data-i="${i}">
+    <td class="name" data-l="${esc(t('colName'))}"><input data-k="name" value="${esc(r.name)}" placeholder="${esc(t('phName'))}" aria-label="${esc(t('colName'))}"></td>
+    <td data-l="${esc(t('colCode'))}"><input class="code" data-k="code" value="${esc(r.code)}" placeholder="${esc(t('phCode'))}" aria-label="${esc(t('colCode'))}"><div class="err"></div></td>
+    <td class="qty" data-l="${esc(t('colQty'))}"><input data-k="qty" type="number" min="0" step="1" value="${esc(r.qty)}" aria-label="${esc(t('colQty'))}"></td>
+    <td class="del"><button data-del="${i}" aria-label="${esc(t('del'))}">✕</button></td></tr>`).join('');
+  $('sampleNote').hidden = !st.sample;
+}
+
+function modules(code, fmt){
+  const c = document.createElement('canvas');
+  JsBarcode(c, code, {format:fmt, width:1, height:10, displayValue:false, margin:0});
+  return c.width;
+}
+
+function wrap(ctx, text, maxW, maxLines){
+  const lines = []; let cur = '';
+  for (const ch of String(text)) {
+    if (ctx.measureText(cur+ch).width <= maxW) { cur += ch; continue; }
+    const sp = cur.lastIndexOf(' ');
+    if (sp > 0 && ch !== ' ') { lines.push(cur.slice(0,sp)); cur = cur.slice(sp+1) + ch; }
+    else { lines.push(cur); cur = ch === ' ' ? '' : ch; }
+    if (lines.length === maxLines) break;
+  }
+  if (lines.length < maxLines && cur) lines.push(cur);
+  const used = lines.join('').replace(/\s/g,'').length, all = String(text).replace(/\s/g,'').length;
+  if (used < all && lines.length) {
+    let l = lines[lines.length-1];
+    while (l && ctx.measureText(l+'…').width > maxW) l = l.slice(0,-1);
+    lines[lines.length-1] = l + '…';
+  }
+  return lines;
+}
+
+function drawLabel(r, ppm){
+  const c = st.cfg, W = Math.round(c.w*ppm), H = Math.round(c.h*ppm), m = 1.6*ppm;
+  const code = String(r.code||'').trim();
+  if (!code) throw new LabelErr('e_nocode');
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0,0,W,H); x.fillStyle = '#000'; x.textBaseline = 'top';
+  let top = m;
+  if (c.showName && String(r.name||'').trim()) {
+    const fs = c.ns*ppm; x.font = `600 ${fs}px ${FONT}`;
+    const lines = wrap(x, r.name.trim(), W-2*m, 2);
+    lines.forEach((l,i) => { x.textAlign='center'; x.fillText(l, W/2, top + i*fs*1.15); });
+    top += lines.length*fs*1.15 + 0.6*ppm;
+  }
+  const cfs = c.cs*ppm;
+  const bottom = (c.showCode ? cfs*1.25 + 0.4*ppm : 0) + m;
+  const bh = H - top - bottom;
+  if (bh < 4*ppm) throw new LabelErr('e_short');
+  let M; try { M = modules(code, c.fmt); } catch(e) { throw new LabelErr(c.fmt==='EAN13' ? 'e_ean' : c.fmt==='CODE39' ? 'e_39' : 'e_char'); }
+  const dots = Math.floor(c.w*8 / (M + 20));
+  if (dots < 1) throw new LabelErr('e_long');
+  const mod = dots * ppm / 8;
+  const b = document.createElement('canvas');
+  JsBarcode(b, code, {format:c.fmt, width:mod, height:Math.round(bh), displayValue:false, margin:0, background:'#fff'});
+  x.imageSmoothingEnabled = false;
+  x.drawImage(b, Math.round((W-b.width)/2), Math.round(top));
+  if (c.showCode) { x.font = `500 ${cfs}px ${FONT}`; x.textAlign='center'; x.fillText(code, W/2, top + bh + 0.4*ppm); }
+  return cv;
+}
+const errText = e => e && e.k ? t(e.k) : t('e_char');
+
+let timer;
+function preview(){
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const out = []; let total = 0;
+    st.rows.forEach((r,i) => {
+      const tr = document.querySelector(`tr[data-i="${i}"]`);
+      const q = Math.max(0, parseInt(r.qty)||0);
+      try {
+        const cv = drawLabel(r, 8);
+        out.push({cv, q}); total += q;
+        if (tr) { tr.classList.remove('bad'); tr.querySelector('.err').textContent=''; }
+      } catch(e) {
+        out.push({err:errText(e), name:r.name});
+        if (tr) { tr.classList.add('bad'); tr.querySelector('.err').textContent = errText(e); }
+      }
+    });
+    const pv = $('preview'); pv.innerHTML = '';
+    out.forEach(o => {
+      const d = document.createElement('div'); d.className = 'lab';
+      if (o.err) { const e = document.createElement('div'); e.className='e'; e.textContent = (o.name||t('unnamed')) + ': ' + o.err; d.append(e); }
+      else { d.append(o.cv); const n = document.createElement('span'); n.className='n'; n.textContent='×'+o.q; d.append(n); }
+      pv.append(d);
+    });
+    $('total').textContent = total; $('dockN').textContent = total;
+  }, 120);
+}
+
+function msg(text, bad){ $('msg').textContent = text; $('msg').className = bad ? 'bad' : ''; }
+function touched(){ if (st.sample) { st.sample = false; $('sampleNote').hidden = true; } save(); preview(); }
+
+function valid(){
+  const list = [];
+  for (const r of st.rows) {
+    const q = Math.max(0, parseInt(r.qty)||0); if (!q) continue;
+    try { drawLabel(r, 8); list.push({r,q}); } catch(e) { return {err:`${r.name||r.code||t('unnamed')}: ${errText(e)}`}; }
+  }
+  return {list};
+}
+
+async function saveFile(name, data){
+  try {
+    const blob = data instanceof Blob ? data : new Blob([data]);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    msg(t('m_saved', {f:name})); return true;
+  } catch(e) { msg(t('m_fail'), true); return false; }
+}
+
+$('pdf').addEventListener('click', async () => {
+  const v = valid(); if (v.err) return msg(v.err, true);
+  const n = v.list.reduce((a,b)=>a+b.q,0); if (!n) return msg(t('m_zero'), true);
+  if (!window.jspdf) return msg(t('m_lib'), true);
+  msg(t('m_making'));
+  const {w,h} = st.cfg, o = w >= h ? 'l' : 'p';
+  const doc = new window.jspdf.jsPDF({unit:'mm', format:[w,h], orientation:o});
+  let first = true;
+  v.list.forEach(({r,q}, i) => {
+    const img = drawLabel(r, 16).toDataURL('image/png');
+    for (let k = 0; k < q; k++) { if (!first) doc.addPage([w,h], o); first = false; doc.addImage(img, 'PNG', 0, 0, w, h, 'lbl'+i, 'FAST'); }
+  });
+  await saveFile(`labels_${w}x${h}mm_${n}.pdf`, doc.output('blob'));
+});
+
+$('expand').checked = !!st.cfg.expand;
+$('expand').addEventListener('change', e => { st.cfg.expand = e.target.checked; save(); });
+$('xlsx').addEventListener('click', async () => {
+  const v = valid(); if (v.err) return msg(v.err, true);
+  const n = v.list.reduce((a,b)=>a+b.q,0); if (!n) return msg(t('m_zero'), true);
+  if (!window.XLSX) return msg(t('m_lib'), true);
+  const ex = !!st.cfg.expand, aoa = [ex ? ['Name','Code'] : ['Name','Code','Qty']];
+  v.list.forEach(({r,q}) => { const nm = String(r.name||'').trim(), cd = String(r.code).trim();
+    if (ex) for (let k = 0; k < q; k++) aoa.push([nm, cd]); else aoa.push([nm, cd, q]); });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:34},{wch:18},{wch:6}];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Labels');
+  const buf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  await saveFile(`labels_${n}.xlsx`, new Blob([buf]));
+});
+
+const ascii = s => /^[\x20-\x7e]*$/.test(s);
+function tspl(){
+  const c = st.cfg, d = 8, v = valid(); if (v.err) return {err:v.err};
+  const type = {CODE128:'128', EAN13:'EAN13', CODE39:'39'}[c.fmt];
+  return {text: v.list.map(({r,q}) => {
+    const name = String(r.name||'').replace(/"/g,"'").trim(), code = String(r.code).trim();
+    const nameOk = c.showName && name && ascii(name);
+    const by = nameOk ? 6*d : 2*d, bh = Math.max(4*d, Math.round(c.h*d - by - (c.showCode ? 5*d : 2*d)));
+    return ['SIZE '+c.w+' mm,'+c.h+' mm','GAP 2 mm,0 mm','DIRECTION 1','CLS',
+      nameOk ? `TEXT ${2*d},${2*d},"3",0,1,1,"${name}"` : null,
+      `BARCODE ${2*d},${by},"${type}",${bh},${c.showCode?1:0},0,2,2,"${code}"`,
+      `PRINT 1,${q}`].filter(Boolean).join('\r\n');
+  }).join('\r\n')+'\r\n'};
+}
+function zpl(){
+  const c = st.cfg, d = 8, v = valid(); if (v.err) return {err:v.err};
+  return {text: v.list.map(({r,q}) => {
+    const name = String(r.name||'').replace(/[\^~]/g,'').trim(), code = String(r.code).trim();
+    const nameOk = c.showName && name && ascii(name);
+    const by = nameOk ? 6*d : 2*d, bh = Math.max(4*d, Math.round(c.h*d - by - (c.showCode ? 5*d : 2*d))), hr = c.showCode ? 'Y' : 'N';
+    const bc = c.fmt==='EAN13' ? `^BEN,${bh},${hr},N` : c.fmt==='CODE39' ? `^B3N,N,${bh},${hr},N` : `^BCN,${bh},${hr},N,N`;
+    return `^XA^CI28^PW${c.w*d}^LL${c.h*d}` + (nameOk ? `^FO${2*d},${2*d}^A0N,${3*d},${3*d}^FD${name}^FS` : '') + `^FO${2*d},${by}^BY2${bc}^FD${code}^FS^PQ${q}^XZ`;
+  }).join('\n')+'\n'};
+}
+async function cmd(kind){
+  const r = kind === 'tspl' ? tspl() : zpl(); if (r.err) return msg(r.err, true);
+  if (!r.text.trim()) return msg(t('m_zero'), true);
+  const ok = await saveFile(`labels_${kind.toUpperCase()}.txt`, r.text);
+  if (!ok && navigator.clipboard) { try { await navigator.clipboard.writeText(r.text); msg(t('m_copied', {k:kind.toUpperCase()})); } catch(e) {} }
+}
+$('tspl').addEventListener('click', () => cmd('tspl'));
+$('zpl').addEventListener('click', () => cmd('zpl'));
+
+$('langs').addEventListener('click', e => {
+  const b = e.target.closest('[data-lang]'); if (!b) return;
+  lang = b.dataset.lang; try { localStorage.setItem(LKEY, lang); } catch(e) {}
+  msg(''); langUI(); cfgUI(); rowsUI(); preview();
+});
+
+const num = (v, lo, hi, f) => { const n = parseFloat(v); return isNaN(n) ? f : Math.min(hi, Math.max(lo, n)); };
+['w','h','ns','cs'].forEach(id => $(id).addEventListener('change', () => {
+  const c = st.cfg;
+  c.w = num($('w').value,15,150,c.w); c.h = num($('h').value,10,150,c.h); c.ns = num($('ns').value,1.5,10,c.ns); c.cs = num($('cs').value,1.5,8,c.cs);
+  cfgUI(); save(); preview();
+}));
+$('fmt').addEventListener('change', e => { st.cfg.fmt = e.target.value; save(); preview(); });
+$('showName').addEventListener('change', e => { st.cfg.showName = e.target.checked; save(); preview(); });
+$('showCode').addEventListener('change', e => { st.cfg.showCode = e.target.checked; save(); preview(); });
+$('prefix').addEventListener('input', e => { st.cfg.prefix = e.target.value.trim(); save(); });
+$('start').addEventListener('change', e => { st.cfg.start = Math.max(1, parseInt(e.target.value)||1); save(); });
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.cfg.w = +b.dataset.w; st.cfg.h = +b.dataset.h; cfgUI(); save(); preview(); });
+
+$('rows').addEventListener('input', e => {
+  const el = e.target, tr = el.closest('tr'); if (!el.dataset.k || !tr) return;
+  st.rows[+tr.dataset.i][el.dataset.k] = el.value; touched();
+});
+$('rows').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  st.rows.splice(+b.dataset.del, 1); rowsUI(); touched();
+});
+$('add').addEventListener('click', () => { st.rows.push({name:'',code:'',qty:1}); rowsUI(); touched(); const ins = document.querySelectorAll('#rows input[data-k="name"]'); ins[ins.length-1]?.focus(); });
+$('clear').addEventListener('click', () => { st.rows = []; rowsUI(); touched(); msg(t('m_cleared')); });
+$('auto').addEventListener('click', () => {
+  let n = st.cfg.start, made = 0;
+  const p = st.cfg.fmt === 'CODE39' ? st.cfg.prefix.toUpperCase() : st.cfg.prefix;
+  st.rows.forEach(r => { if (!String(r.code||'').trim()) {
+    r.code = st.cfg.fmt === 'EAN13' ? String(n).padStart(12,'0') : p + String(n).padStart(6,'0');
+    n++; made++; } });
+  st.cfg.start = n; cfgUI(); rowsUI(); touched();
+  msg(made ? t('m_auto', {n:made, s:n}) : t('m_noauto'));
+});
+$('import').addEventListener('click', () => {
+  const lines = $('paste').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const add = lines.map(l => { const p = l.includes('\t') ? l.split('\t') : l.split(','); return {name:(p[0]||'').trim(), code:(p[1]||'').trim(), qty:parseInt(p[2])||1}; });
+  if (!add.length) return msg(t('m_noimp'), true);
+  if (st.sample) st.rows = [];
+  st.rows.push(...add); $('paste').value = ''; rowsUI(); touched(); msg(t('m_imp', {n:add.length}));
+});
+
+$('dPdf').addEventListener('click', () => { $('pdf').click(); $('msg').scrollIntoView({block:'center'}); });
+$('dXlsx').addEventListener('click', () => { $('xlsx').click(); $('msg').scrollIntoView({block:'center'}); });
+langUI(); cfgUI(); rowsUI();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(preview);
+}
+</script>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
